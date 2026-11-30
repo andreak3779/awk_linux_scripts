@@ -1,4 +1,5 @@
 #!/usr/bin/bash
+set -e
 
 echo "=== System Update Started ==="
 

@@ -81,6 +81,7 @@ Automated system update and maintenance script. Performs package updates, cleanu
 - Flatpak package upgrade (if installed)
 
 **Features:**
+- Error handling: stops on first error
 - Runs each update command with `sudo`, so you may be asked for your password
 - Status message before each step
 - Skips Snap or Flatpak if it is not installed
@@ -92,7 +93,7 @@ checkforupdates.sh
 
 > **Warning:** Upgrades and removals run without asking for confirmation.
 >
-> The script does not stop when a command fails, and it prints the completion message even if an earlier step failed. Check the output for errors.
+> `apt update` can finish successfully even when a package source fails to download. Check its output for warnings.
 
 ## Installation
 
@@ -171,9 +172,9 @@ checkforupdates
 **`lshw` or `dmidecode` commands not found:**
 - Install required packages: `sudo apt install lshw dmidecode`
 
-**`checkforupdates.sh` reports success but something failed:**
-- The script continues after a failed command
-- Scroll up in the output to find the error
+**`checkforupdates.sh` exits early:**
+- The script stops at the first command that fails and skips the remaining steps
+- Check the output for which command failed
 - Review system logs if needed: `journalctl -xe`
 
 ## Uninstallation
