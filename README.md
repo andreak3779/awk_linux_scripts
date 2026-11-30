@@ -3,7 +3,7 @@
 [![Bash](https://img.shields.io/badge/Bash-5.1+-green?style=flat&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Linux](https://img.shields.io/badge/Linux-Ubuntu%20%26%20Debian-orange?style=flat&logo=linux&logoColor=white)](https://www.linux.org/)
 [![Zorin OS](https://img.shields.io/badge/Zorin%20OS-Supported-blue?style=flat&logo=linux&logoColor=white)](https://zorinos.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=flat)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat)](LICENSE)
 
 Handy Linux maintenance scripts to make system administration easier from the terminal. Originally written for Zorin OS and other Debian-based distributions.
 
@@ -36,7 +36,7 @@ The scripts use `apt` for package management, so they are **not compatible** wit
 
 ## Prerequisites
 
-These scripts require the following packages to be installed:
+`showhardware.sh` requires the following packages to be installed:
 
 ```bash
 sudo apt install lshw dmidecode
@@ -54,7 +54,7 @@ Displays comprehensive hardware and system information in one command.
 - BIOS and system enclosure details
 - CPU information (cores, cache, frequency)
 - Memory usage and availability
-- Disk usage information
+- Disk usage of the root filesystem
 - Network interface information
 
 **Features:**
@@ -64,7 +64,7 @@ Displays comprehensive hardware and system information in one command.
 
 **Usage:**
 ```bash
-sudo showhardware.sh
+sudo ~/scripts/showhardware.sh
 ```
 
 > **Note:** The script must be run with `sudo` and will verify privileges before proceeding.
@@ -76,30 +76,29 @@ Automated system update and maintenance script. Performs package updates, cleanu
 **Performs:**
 - Package list updates (`apt update`)
 - System upgrades (`apt upgrade`)
-- Unused package cleanup (`apt autoclean` and `apt autoremove`)
+- Package cache and unused dependency cleanup (`apt autoclean` and `apt autoremove`)
 - Snap package refresh (if installed)
 - Flatpak package upgrade (if installed)
 
 **Features:**
-- Error handling: stops on first error
-- Privilege verification: ensures it's run with sudo
-- Detailed status messages
-- Automated dependency cleanup (may override some APT safety checks; review changes carefully before proceeding)
+- Runs each update command with `sudo`, so you may be asked for your password
+- Status message before each step
+- Skips Snap or Flatpak if it is not installed
 
 **Usage:**
 ```bash
-sudo checkforupdates.sh
+checkforupdates.sh
 ```
 
-> **Note:** The script must be run with `sudo` and will verify privileges before proceeding.
+> **Warning:** Upgrades and removals run without asking for confirmation.
+>
+> The script does not stop when a command fails, and it prints the completion message even if an earlier step failed. Check the output for errors.
 
 ## Installation
 
-1. Clone or extract files into a directory:
+1. Clone the repository into `~/scripts` (or copy the files there):
    ```bash
-   mkdir -p ~/scripts
-   cd ~/scripts
-   # Copy files here or git clone
+   git clone https://github.com/andreak3779/awk_linux_scripts.git ~/scripts
    ```
 
 2. Make scripts executable:
@@ -115,13 +114,13 @@ sudo checkforupdates.sh
    source ~/.bashrc
    ```
 
-   **Option B: Bash Profile (for ~/.bash_profile)**
+   **Option B: Login shells (for ~/.profile)**
    ```bash
-   echo 'export PATH=~/scripts:$PATH' >> ~/.bash_profile
-   source ~/.bash_profile
+   echo 'export PATH=~/scripts:$PATH' >> ~/.profile
+   source ~/.profile
    ```
 
-   **Option C: System-wide (requires sudo)**
+   **Option C: System-wide (requires sudo; the commands drop the `.sh` extension)**
    ```bash
    for f in "$HOME"/scripts/*.sh; do
      sudo ln -s "$f" "/usr/local/bin/$(basename "$f" .sh)"
@@ -130,19 +129,27 @@ sudo checkforupdates.sh
 
 4. Verify installation:
    ```bash
-   sudo showhardware.sh
+   sudo ~/scripts/showhardware.sh   # Options A and B
+   sudo showhardware                # Option C
    ```
 
 ## Usage
 
-Run scripts from any terminal window:
+With Option A or B:
 
 ```bash
-# Show hardware information (requires sudo)
-sudo showhardware.sh
+# Show hardware information (sudo needs the full path)
+sudo "$(command -v showhardware.sh)"
 
-# Update the system (requires sudo)
-sudo checkforupdates.sh
+# Update the system (the script calls sudo itself)
+checkforupdates.sh
+```
+
+With Option C:
+
+```bash
+sudo showhardware
+checkforupdates
 ```
 
 ## Troubleshooting
@@ -156,16 +163,17 @@ sudo checkforupdates.sh
 - Ensure scripts are executable: `chmod +x ~/scripts/*.sh`
 - For system-wide installation, you need sudo
 
-**"sudo: command not found":**
-- Verify script is in a directory in your PATH: `which showhardware.sh`
-- Add the directory to PATH (see Installation section)
+**"sudo: showhardware.sh: command not found":**
+- `sudo` usually does not search `~/scripts`, even when it is on your PATH
+- Use the full path: `sudo ~/scripts/showhardware.sh`
+- Or install system-wide (Option C) and run `sudo showhardware`
 
 **`lshw` or `dmidecode` commands not found:**
 - Install required packages: `sudo apt install lshw dmidecode`
 
-**`checkforupdates.sh` exits early:**
-- The script uses error handling and stops on first error
-- Check the output for which command failed
+**`checkforupdates.sh` reports success but something failed:**
+- The script continues after a failed command
+- Scroll up in the output to find the error
 - Review system logs if needed: `journalctl -xe`
 
 ## Uninstallation
@@ -176,13 +184,19 @@ Remove installed scripts:
 rm ~/scripts/showhardware.sh ~/scripts/checkforupdates.sh
 ```
 
-Remove from PATH (if using ~/.bashrc or ~/.bash_profile):
+If you used Option C, also remove the links:
+
 ```bash
-# Edit ~/.bashrc or ~/.bash_profile and remove the PATH line
-sudo vi ~/.bashrc
+sudo rm /usr/local/bin/showhardware /usr/local/bin/checkforupdates
+```
+
+Remove from PATH (if using ~/.bashrc or ~/.profile):
+```bash
+# Edit ~/.bashrc or ~/.profile and remove the PATH line
+vi ~/.bashrc
 # Find and delete: export PATH=~/scripts:$PATH
 ```
 
 ## Credits
 
-These scripts were enhanced with assistance from [GitHub Copilot](https://github.com/features/copilot) (GPT-4) in VS Code, an AI-powered code assistant. Improvements include error handling, security checks, better formatting, and additional functionality.
+These scripts were enhanced with assistance from [GitHub Copilot](https://github.com/features/copilot) (GPT-4) in VS Code, an AI-powered code assistant. Improvements include error handling and a privilege check in `showhardware.sh`, better formatting, and additional functionality.
